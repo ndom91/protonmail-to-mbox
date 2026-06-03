@@ -52,7 +52,7 @@ A Proton email can carry multiple labels (folders + tags). Each email is filed i
 3. Tag/label, as a fallback
 4. `Unlabeled` if nothing applies
 
-This is the same logic as [proton-mail-export-cli-tidy](https://github.com/ndom91/proton-mail-export-cli-tidy), operating directly on the raw export without copying any files.
+This is the same logic as [proton-mail-export-cli-tidy](https://github.com/seborama/proton-mail-export-cli-tidy), operating directly on the raw export without copying any files.
 
 ## Importing into Fastmail
 
