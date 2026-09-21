@@ -15,8 +15,10 @@ as proton-mail-export-cli-tidy:
 
   1. User-created folders (complex ID, Type 3)
   2. System folders such as Inbox/Sent/Archive (numeric ID, Type 3)
-  3. Tags as a fallback (Type 1)
-  4. Unknown label types
+  3. User-created tags (complex ID, Type 1)
+  4. System tags that are a real location, e.g. Archive/Inbox (numeric ID, Type 1)
+  5. System tags that are an aggregate view or flag, e.g. All Mail/Starred (numeric ID, Type 1)
+  6. Unknown label types
   5. "Unlabeled" if nothing applies
 
 One ``<Folder>.mbox`` file is written per folder. Trash, Spam, and
@@ -47,6 +49,9 @@ from pathlib import Path
 LABEL_TYPE_TAG = 1
 LABEL_TYPE_FOLDER = 3
 DEFAULT_SKIP = {"Trash", "Spam", "All Mail"}
+# Proton system tags that are aggregate views or flags rather than a distinct
+# mailbox location (a message keeps its "real" location tag alongside these).
+OVERLAY_TAG_NAMES = {"All Mail", "All Sent", "All Drafts", "All Scheduled", "Starred", "Snoozed"}
 
 
 def find_export_root(path: Path) -> Path:
@@ -75,7 +80,7 @@ def load_labels(export_root: Path) -> dict:
 
 def resolve_folder(label_ids: list, labels: dict) -> str:
     """Pick a single destination folder for an email from its label IDs."""
-    user_folders, system_folders, tags, unknown = [], [], [], []
+    user_folders, system_folders, user_tags, system_tags, overlay_tags, unknown = [], [], [], [], [], []
     for label_id in label_ids:
         label_id = str(label_id)
         info = labels.get(label_id)
@@ -84,10 +89,15 @@ def resolve_folder(label_ids: list, labels: dict) -> str:
         elif info["type"] == LABEL_TYPE_FOLDER:
             (system_folders if label_id.isdigit() else user_folders).append(info["name"])
         elif info["type"] == LABEL_TYPE_TAG:
-            tags.append(info["name"])
+            if not label_id.isdigit():
+                user_tags.append(info["name"])
+            elif info["name"] in OVERLAY_TAG_NAMES:
+                overlay_tags.append(info["name"])
+            else:
+                system_tags.append(info["name"])
         else:
             unknown.append(f"{info['name']}_type{info['type']}")
-    for bucket in (user_folders, system_folders, tags, unknown):
+    for bucket in (user_folders, system_folders, user_tags, system_tags, overlay_tags, unknown):
         if bucket:
             return bucket[0]
     return "Unlabeled"
