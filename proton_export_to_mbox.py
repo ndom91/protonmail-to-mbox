@@ -41,6 +41,7 @@ import json
 import mailbox
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
@@ -124,8 +125,21 @@ def write_mbox_files(by_folder: dict, out_dir: Path) -> list:
     """Write one mbox per folder. Returns a list of error strings."""
     out_dir.mkdir(parents=True, exist_ok=True)
     errors = []
+
+    def name_key(name):
+        return unicodedata.normalize("NFC", name.casefold())
+
+    # Reserve original names so a generated suffix cannot take another folder's name.
+    reserved = {name_key(sanitize_filename(folder)) for folder in by_folder}
+    used = set()
     for folder, eml_paths in sorted(by_folder.items()):
-        mbox_path = out_dir / f"{sanitize_filename(folder)}.mbox"
+        stem = name = sanitize_filename(folder)
+        suffix = 2
+        while name_key(name) in used or (name != stem and name_key(name) in reserved):
+            name = f"{stem} ({suffix})"
+            suffix += 1
+        used.add(name_key(name))
+        mbox_path = out_dir / f"{name}.mbox"
         if mbox_path.exists():
             mbox_path.unlink()
         mbox = mailbox.mbox(mbox_path)
