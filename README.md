@@ -65,6 +65,7 @@ If an upload stalls or fails, just re-upload the same file — Fastmail skips al
 
 Notes:
 
+- If folder names map to the same filename (for example, `Work/A` and `Work_A`), later files get a numbered suffix such as `Work_A (2).mbox`. Check the printed mapping when importing. Use a fresh output directory if the set of folders changes.
 - Read/unread state is not preserved (imported mail is marked read). Message dates come from the mail headers and display correctly.
 - `Trash`, `Spam`, and `All Mail` are skipped by default. `All Mail` only contains duplicates of mail filed elsewhere; Fastmail auto-purges Trash/Junk after its retention period, so importing into them is usually pointless. Use `--include` if you want them anyway.
 
